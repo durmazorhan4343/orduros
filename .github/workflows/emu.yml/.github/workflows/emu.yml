@@ -1,0 +1,33 @@
+# orduros
+name: ordurOS Emülatör
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  calistir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Emülatör ve sistem imajını kur
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "emulator" "system-images;android-30;google_apis;x86_64"
+
+      - name: Emülatörü aç ve ekran görüntüsü al
+        run: |
+          echo "no" | avdmanager create avd -n orduros -k "system-images;android-30;google_apis;x86_64" --device "pixel"
+          $ANDROID_HOME/emulator/emulator -avd orduros -no-window -no-audio -no-boot-anim -memory 2048 -gpu swiftshader_indirect &
+          adb wait-for-device
+          echo "ordurOS açılıyor, bekleniyor..."
+          while [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" != "1" ]; do sleep 5; done
+          sleep 15
+          adb shell screencap -p /sdcard/ekran.png
+          adb pull /sdcard/ekran.png ekran.png
+
+      - name: Ekranı sana gönder
+        uses: actions/upload-artifact@v4
+        with:
+          name: orduros-ekrani
+          path: ekran.png
